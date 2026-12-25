@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logomaker_core/logomaker_core.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/app_info.dart';
 import '../../core/tr.dart';
@@ -11,18 +12,26 @@ import '../editor/editor_page.dart';
 import '../settings/settings_page.dart';
 import '../thumbnail.dart';
 
-const _grid = SliverGridDelegateWithMaxCrossAxisExtent(
-  maxCrossAxisExtent: 200,
-  mainAxisSpacing: 12,
-  crossAxisSpacing: 12,
-  childAspectRatio: 0.78,
-);
+SliverGridDelegate _grid(BuildContext context) =>
+    const SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 200,
+      mainAxisSpacing: SlGap.s,
+      crossAxisSpacing: SlGap.s,
+      childAspectRatio: 0.78,
+    );
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final latest = ref.watch(draftsProvider).value?.firstOrNull;
+    void blank() => openEditor(
+      context,
+      ref,
+      LogoDocument(width: 1000, height: 1000),
+      context.tr('Untitled logo', '새 로고'),
+    );
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -45,15 +54,30 @@ class HomePage extends ConsumerWidget {
           ),
         ),
         body: const TabBarView(children: [_Templates(), _MyLogos()]),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => openEditor(
-            context,
-            ref,
-            LogoDocument(width: 1000, height: 1000),
-            context.tr('Untitled logo', '새 로고'),
+        bottomNavigationBar: ActionDock(
+          action: ActionDot(
+            icon: Icons.add,
+            tooltip: context.tr('New logo', '새로 만들기'),
+            onPressed: blank,
           ),
-          icon: const Icon(Icons.add),
-          label: Text(context.tr('Blank canvas', '빈 캔버스')),
+          title: context.tr('Blank canvas', '빈 캔버스'),
+          onTap: blank,
+          trailing: latest == null
+              ? null
+              : IconButton(
+                  tooltip: context.tr(
+                    'Continue ${latest.name}',
+                    '${latest.name} 이어 하기',
+                  ),
+                  icon: const Icon(Icons.history),
+                  onPressed: () => openEditor(
+                    context,
+                    ref,
+                    latest.document,
+                    latest.name,
+                    draft: latest,
+                  ),
+                ),
         ),
       ),
     );
@@ -119,7 +143,6 @@ class _TemplatesState extends ConsumerState<_Templates>
               isDense: true,
               prefixIcon: const Icon(Icons.search),
               hintText: context.tr('Search templates', '템플릿 검색'),
-              border: const OutlineInputBorder(),
             ),
           ),
         ),
@@ -148,8 +171,8 @@ class _TemplatesState extends ConsumerState<_Templates>
           child: found.isEmpty
               ? Center(child: Text(context.tr('No results', '결과 없음')))
               : GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-                  gridDelegate: _grid,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  gridDelegate: _grid(context),
                   itemCount: found.length,
                   itemBuilder: (context, i) {
                     final spec = found[i];
@@ -192,18 +215,19 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card.outlined(
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainer,
+      borderRadius: slCorners,
       clipBehavior: Clip.antiAlias,
-      margin: EdgeInsets.zero,
       child: InkWell(
         onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(child: child),
-            const Divider(height: 1),
             SizedBox(
-              height: 44,
+              height: 16 + MediaQuery.textScalerOf(context).scale(32),
               child: Row(
                 children: [
                   const SizedBox(width: 8),
@@ -212,7 +236,7 @@ class _Tile extends StatelessWidget {
                       label,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelMedium,
+                      style: theme.textTheme.labelMedium,
                     ),
                   ),
                   ?menu,
@@ -253,8 +277,8 @@ class _MyLogos extends ConsumerWidget {
                   ),
                 )
               : GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-                  gridDelegate: _grid,
+                  padding: const EdgeInsets.all(SlGap.m),
+                  gridDelegate: _grid(context),
                   itemCount: drafts.length,
                   itemBuilder: (context, i) {
                     final draft = drafts[i];

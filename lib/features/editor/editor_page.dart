@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide Align;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logomaker_core/logomaker_core.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/tr.dart';
 import '../../data/drafts.dart';
@@ -458,6 +459,54 @@ class _EditorPageState extends ConsumerState<EditorPage> {
     ]);
   }
 
+  void _export() => showPanel<void>(
+    context,
+    ExportSheet(document: _c.document, name: widget.draft.name),
+  );
+
+  /// The six ways to add to or look into the logo.
+  Widget _tools() {
+    Widget tile(
+      IconData icon,
+      String label,
+      VoidCallback? onTap, {
+      bool selected = false,
+    }) => Opacity(
+      opacity: onTap == null ? 0.38 : 1,
+      child: SlTile(icon: icon, label: label, selected: selected, onTap: onTap),
+    );
+    return GridView(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(SlGap.m, SlGap.s, SlGap.m, 0),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisExtent: 60 + MediaQuery.textScalerOf(context).scale(28),
+        mainAxisSpacing: SlGap.s,
+        crossAxisSpacing: SlGap.s,
+      ),
+      children: [
+        tile(Icons.title, context.tr('Text', '글자'), _editText),
+        tile(Icons.category_outlined, context.tr('Shapes', '도형'), _addShape),
+        tile(Icons.image_outlined, context.tr('Image', '이미지'), _addImage),
+        tile(Icons.aspect_ratio, context.tr('Canvas', '캔버스'), _canvasSettings),
+        tile(
+          Icons.layers_outlined,
+          context.tr('Layers', '레이어'),
+          _c.document.objects.isEmpty
+              ? null
+              : () => _layers(_c.document.objects.reversed.toList()),
+        ),
+        tile(
+          _c.multiSelect ? Icons.check_box : Icons.check_box_outline_blank,
+          context.tr('Multi-select', '여러 개'),
+          _c.toggleMultiSelect,
+          selected: _c.multiSelect,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -481,77 +530,60 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                 onPressed: _c.canRedo ? _c.redo : null,
                 icon: const Icon(Icons.redo),
               ),
-              IconButton(
-                tooltip: context.tr('Export', '내보내기'),
-                onPressed: _ready
-                    ? () => showPanel<void>(
-                        context,
-                        ExportSheet(
-                          document: _c.document,
-                          name: widget.draft.name,
-                        ),
-                      )
-                    : null,
-                icon: const Icon(Icons.file_download_outlined),
-              ),
             ],
           ),
           body: !_ready
               ? const Center(child: CircularProgressIndicator())
-              : SafeArea(
-                  child: Column(
+              : LayoutBuilder(
+                  builder: (context, box) => Column(
                     children: [
                       Expanded(
-                        child: ColoredBox(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                          child: CanvasView(
-                            controller: _c,
-                            renderer: _renderer,
-                            onPickOverlapping: _layers,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: SlGap.m,
+                          ),
+                          child: Material(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainer,
+                            borderRadius: slCorners,
+                            clipBehavior: Clip.antiAlias,
+                            child: CanvasView(
+                              controller: _c,
+                              renderer: _renderer,
+                              onPickOverlapping: _layers,
+                            ),
                           ),
                         ),
                       ),
-                      if (_c.selection.isNotEmpty) _selectionBar(),
-                      const Divider(height: 1),
-                      _bar([
-                        _tool(Icons.title, context.tr('Text', '글자'), _editText),
-                        _tool(
-                          Icons.category_outlined,
-                          context.tr('Shapes', '도형'),
-                          _addShape,
+                      // Large text scrolls the tools instead of hiding the
+                      // canvas.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: box.maxHeight * 0.6,
                         ),
-                        _tool(
-                          Icons.image_outlined,
-                          context.tr('Image', '이미지'),
-                          _addImage,
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              if (_c.selection.isNotEmpty) _selectionBar(),
+                              _tools(),
+                            ],
+                          ),
                         ),
-                        _tool(
-                          Icons.aspect_ratio,
-                          context.tr('Canvas', '캔버스'),
-                          _canvasSettings,
-                        ),
-                        _tool(
-                          Icons.layers_outlined,
-                          context.tr('Layers', '레이어'),
-                          _c.document.objects.isEmpty
-                              ? null
-                              : () => _layers(
-                                  _c.document.objects.reversed.toList(),
-                                ),
-                        ),
-                        _tool(
-                          _c.multiSelect
-                              ? Icons.check_box
-                              : Icons.check_box_outline_blank,
-                          context.tr('Multi-select', '여러 개'),
-                          _c.toggleMultiSelect,
-                        ),
-                      ]),
+                      ),
                     ],
                   ),
                 ),
+          bottomNavigationBar: ActionDock(
+            action: ActionDot(
+              icon: Icons.ios_share,
+              tooltip: context.tr('Export', '내보내기'),
+              onPressed: _ready ? _export : null,
+            ),
+            title: context.tr('Export', '내보내기'),
+            caption: 'PNG · SVG · PDF',
+            onTap: _ready ? _export : null,
+          ),
         ),
       ),
     );
