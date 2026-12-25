@@ -195,53 +195,58 @@ class _CanvasViewState extends State<CanvasView> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final document = c.document;
-        _scale = math.max(
-          0.001,
-          math.min(
-            (box.maxWidth - 32) / document.width,
-            (box.maxHeight - 64) / document.height,
-          ),
-        );
-        _origin = Offset(
-          (box.maxWidth - document.width * _scale) / 2,
-          (box.maxHeight - document.height * _scale) / 2,
-        );
-        return GestureDetector(
-          key: const ValueKey('canvas'),
-          behavior: HitTestBehavior.opaque,
-          dragStartBehavior: DragStartBehavior.down,
-          onTapUp: (d) =>
-              c.select(hitTest(c.document, _toCanvas(d.localPosition))),
-          onLongPressStart: (d) {
-            final at = _toCanvas(d.localPosition);
-            final hits = [
-              for (final o in c.document.objects.reversed)
-                if (containsPoint(o, at)) o,
-            ];
-            if (hits.isNotEmpty) widget.onPickOverlapping(hits);
-          },
-          onPanStart: _panStart,
-          onPanUpdate: _panUpdate,
-          onPanEnd: _panEnd,
-          onPanCancel: _panEnd,
-          child: CustomPaint(
-            size: Size.infinite,
-            painter: _CanvasPainter(
-              renderer: widget.renderer,
-              document: document,
-              selection: c.selection,
-              snap: _snap,
-              scale: _scale,
-              origin: _origin,
-              accent: scheme.primary,
-              dark: scheme.brightness == Brightness.dark,
+    // A drag only redraws the canvas, not the page around it.
+    return ListenableBuilder(
+      listenable: Listenable.merge([c, c.previewing]),
+      builder: (context, _) => LayoutBuilder(
+        builder: (context, box) {
+          final document = c.document;
+          _scale = math.max(
+            0.001,
+            math.min(
+              (box.maxWidth - 32) / document.width,
+              (box.maxHeight - 64) / document.height,
             ),
-          ),
-        );
-      },
+          );
+          _origin = Offset(
+            (box.maxWidth - document.width * _scale) / 2,
+            (box.maxHeight - document.height * _scale) / 2,
+          );
+          return GestureDetector(
+            key: const ValueKey('canvas'),
+            behavior: HitTestBehavior.opaque,
+            dragStartBehavior: DragStartBehavior.down,
+            onTapUp: (d) =>
+                c.select(hitTest(c.document, _toCanvas(d.localPosition))),
+            onLongPressStart: (d) {
+              final at = _toCanvas(d.localPosition);
+              final hits = [
+                for (final o in c.document.objects.reversed)
+                  if (containsPoint(o, at)) o,
+              ];
+              if (hits.isNotEmpty) widget.onPickOverlapping(hits);
+            },
+            onPanStart: _panStart,
+            onPanUpdate: _panUpdate,
+            onPanEnd: _panEnd,
+            onPanCancel: _panEnd,
+            child: CustomPaint(
+              size: Size.infinite,
+              painter: _CanvasPainter(
+                renderer: widget.renderer,
+                document: document,
+                selection: c.selection,
+                snap: _snap,
+                scale: _scale,
+                origin: _origin,
+                accent: scheme.primary,
+                dark: scheme.brightness == Brightness.dark,
+                guide: scheme.error,
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -278,6 +283,7 @@ class _CanvasPainter extends CustomPainter {
     required this.origin,
     required this.accent,
     required this.dark,
+    required this.guide,
   });
 
   final LogoRenderer renderer;
@@ -288,6 +294,7 @@ class _CanvasPainter extends CustomPainter {
   final Offset origin;
   final Color accent;
   final bool dark;
+  final Color guide;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -326,17 +333,17 @@ class _CanvasPainter extends CustomPainter {
         canvas.drawCircle(at(p), 6, line);
       }
     }
-    final guide = Paint()
+    final guideLine = Paint()
       ..strokeWidth = 1
-      ..color = const Color(0xFFE0457B);
+      ..color = guide;
     final x = snap?.guideX, y = snap?.guideY;
     if (x != null) {
       final dx = origin.dx + x * scale;
-      canvas.drawLine(Offset(dx, rect.top), Offset(dx, rect.bottom), guide);
+      canvas.drawLine(Offset(dx, rect.top), Offset(dx, rect.bottom), guideLine);
     }
     if (y != null) {
       final dy = origin.dy + y * scale;
-      canvas.drawLine(Offset(rect.left, dy), Offset(rect.right, dy), guide);
+      canvas.drawLine(Offset(rect.left, dy), Offset(rect.right, dy), guideLine);
     }
   }
 

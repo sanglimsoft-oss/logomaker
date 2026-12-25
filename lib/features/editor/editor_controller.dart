@@ -70,6 +70,10 @@ class EditorController extends ChangeNotifier {
   Set<String> selection = {};
   bool multiSelect = false;
   LogoDocument? _preview;
+
+  /// Ticks while a gesture is previewed; listeners of this session are only
+  /// told about recorded changes and the selection.
+  final ValueNotifier<int> previewing = ValueNotifier(0);
   Timer? _timer;
   bool _dirty = false;
   int _counter = 0;
@@ -113,12 +117,12 @@ class EditorController extends ChangeNotifier {
   /// Shows the result of [command] without recording it.
   void preview(LogoCommand command) {
     _preview = command.apply(_history.document);
-    notifyListeners();
+    previewing.value++;
   }
 
   void cancelPreview() {
     _preview = null;
-    notifyListeners();
+    previewing.value++;
   }
 
   void undo() {
@@ -184,6 +188,7 @@ class EditorController extends ChangeNotifier {
   @override
   void dispose() {
     _timer?.cancel();
+    previewing.dispose();
     super.dispose();
   }
 }

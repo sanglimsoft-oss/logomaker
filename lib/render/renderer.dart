@@ -49,7 +49,9 @@ class LogoRenderer {
   final FontBook fonts;
   final Map<String, ui.Path> _paths = {};
   final Map<String, ui.Image> _images = {};
-  final Expando<ui.Path> _texts = Expando();
+  // Keyed by what shapes the outline, so moving a text does not lay it out
+  // again.
+  final Map<Object, ui.Path> _texts = {};
 
   /// Loads the fonts and pictures [document] needs.
   Future<void> prepare(LogoDocument document) async {
@@ -149,14 +151,25 @@ class LogoRenderer {
           style,
         );
       case TextObject():
-        _paintPath(
-          canvas,
-          _texts[object] ??= toUiPath(shapeOf(fonts, object).commands),
-          style,
-        );
+        _paintPath(canvas, _textPath(object), style);
     }
     if (layered) canvas.restore();
     canvas.restore();
+  }
+
+  ui.Path _textPath(TextObject object) {
+    final key = (
+      object.text,
+      object.fontFamily,
+      object.fontSize,
+      object.letterSpacing,
+      object.curve?.radius,
+      object.curve?.below,
+    );
+    final cached = _texts[key];
+    if (cached != null) return cached;
+    if (_texts.length >= 256) _texts.remove(_texts.keys.first);
+    return _texts[key] = toUiPath(shapeOf(fonts, object).commands);
   }
 
   void _paintPath(ui.Canvas canvas, ui.Path path, Style style) {
