@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import 'features/home/home_page.dart';
 import 'fonts/catalog.dart';
@@ -23,22 +24,14 @@ void registerFontLicenses() {
 class App extends StatelessWidget {
   const App({super.key});
 
-  ThemeData _theme(Brightness brightness) => ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFF1F6F78),
-      brightness: brightness,
-      dynamicSchemeVariant: DynamicSchemeVariant.neutral,
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       supportedLocales: const [Locale('en'), Locale('ko')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
+      theme: sanglimTheme(Brightness.light),
+      darkTheme: sanglimTheme(Brightness.dark),
       home: const HomePage(),
     );
   }
