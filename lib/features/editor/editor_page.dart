@@ -622,6 +622,13 @@ class _AdjustSheetState extends State<_AdjustSheet> {
     }
   }
 
+  void _flip(double sx, double sy) {
+    final c = widget.controller;
+    final box = selectionBounds(c.document, c.selection);
+    if (box == null) return;
+    c.run(ScaleObjects(c.selection, sx, sy, box.center));
+  }
+
   @override
   Widget build(BuildContext context) {
     Widget button(IconData icon, String tooltip, VoidCallback onTap) =>
@@ -687,6 +694,16 @@ class _AdjustSheetState extends State<_AdjustSheet> {
                 Icons.rotate_right,
                 context.tr('Turn right', '오른쪽 회전'),
                 () => _transform(0.2617993877991494, 1),
+              ),
+              button(
+                Icons.flip,
+                context.tr('Flip left to right', '좌우 뒤집기'),
+                () => _flip(-1, 1),
+              ),
+              button(
+                Icons.swap_vert,
+                context.tr('Flip top to bottom', '상하 뒤집기'),
+                () => _flip(1, -1),
               ),
               button(
                 Icons.zoom_out,

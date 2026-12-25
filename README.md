@@ -14,7 +14,7 @@ Make simple logos from text and shapes and take them away as transparent PNG, SV
 - Text with 51 bundled fonts, size, letter spacing, color and curved layout
 - 330+ self-drawn shapes and icons with search
 - Import your own PNG, JPEG, WebP or SVG (paths and basic shapes with solid fills and strokes; gradients take their first color; SVG text is not imported)
-- Select, move, resize, rotate, align, distribute, reorder, group, undo and redo
+- Select, move, resize, rotate, flip, align, distribute, reorder, group, undo and redo
 - Color suggestions, transparent or solid background, five canvas ratios
 - Automatic drafts and a "My logos" list
 - Export as PNG (up to 4096 px), SVG or PDF. Text is written as outlines, so the files need no fonts
