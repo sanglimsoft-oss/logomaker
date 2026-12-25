@@ -102,7 +102,8 @@ void main() {
       await tester.tapAt(const Offset(180, 20));
       await tester.pumpAndSettle();
     }
-    await tester.pageBack();
+    // pageBack() only knows the English tooltip.
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await tester.tap(find.text('내 로고'));
     await tester.pumpAndSettle();
