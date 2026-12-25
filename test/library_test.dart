@@ -85,6 +85,43 @@ void main() {
     expect(() => importSvg('<svg/>', 'g', document), throwsFormatException);
   });
 
+  test('imports basic SVG shapes, strokes and class colors', () {
+    final document = LogoDocument(width: 1000, height: 1000);
+    final object = importSvg(
+      '<svg><style>.a{fill:#00f}</style>'
+          '<defs><linearGradient id="g"><stop stop-color="red"/>'
+          '</linearGradient></defs>'
+          '<rect class="a" width="10" height="10"/>'
+          '<circle cx="5" cy="5" r="5" fill="url(#g)"/>'
+          '<polygon points="0,0 10,0 5,10"/>'
+          '<line x1="0" y1="0" x2="10" y2="10" stroke="white"/></svg>',
+      'g',
+      document,
+    ) as GroupObject;
+    expect(object.children.map((c) => c.style.fill), [
+      0xFF0000FF,
+      0xFFFF0000,
+      0xFF000000,
+      null,
+    ]);
+    expect(object.children.last.style.outline?.color, 0xFFFFFFFF);
+    expect(boundsOf(object).width, closeTo(600, 0.1));
+  });
+
+  test('characters no font has are reported', () async {
+    await fonts.ensure(['Poppins-Bold']);
+    expect(missingCharacters(fonts, 'A 가', 'Poppins-Bold'), isEmpty);
+    expect(missingCharacters(fonts, 'A😀', 'Poppins-Bold'), '😀');
+  });
+
+  test('file store skips a damaged file', () async {
+    final dir = await Directory.systemTemp.createTemp('logos');
+    addTearDown(() => dir.delete(recursive: true));
+    File('${dir.path}/bad.json').writeAsStringSync('{"id":1');
+    File('${dir.path}/list.json').writeAsStringSync('[]');
+    expect(await FileDraftStore(dir).load(), isEmpty);
+  });
+
   test('file store saves, loads and deletes', () async {
     final dir = await Directory.systemTemp.createTemp('logos');
     addTearDown(() => dir.delete(recursive: true));

@@ -110,6 +110,18 @@ TextShape layoutText(
   );
 }
 
+/// Characters of [text] that neither [family] nor the fallback can draw.
+String missingCharacters(FontBook fonts, String text, String family) {
+  final font = fonts.get(family);
+  return String.fromCharCodes({
+    for (final rune in text.runes)
+      if (rune > 0x20 &&
+          font.glyphFor(rune) == 0 &&
+          fonts.fallback.glyphFor(rune) == 0)
+        rune,
+  });
+}
+
 TextShape shapeOf(FontBook fonts, TextObject object) => layoutText(
   fonts,
   text: object.text,

@@ -104,6 +104,7 @@ class _TextSheetState extends State<TextSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final missing = missingCharacters(widget.fonts, _text.text, _family);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
@@ -116,7 +117,15 @@ class _TextSheetState extends State<TextSheet> {
             decoration: InputDecoration(
               labelText: context.tr('Text', '글자'),
               border: const OutlineInputBorder(),
+              errorText: missing.isEmpty
+                  ? null
+                  : context.tr(
+                      'This font cannot draw: $missing',
+                      '이 글꼴로 그릴 수 없는 문자: $missing',
+                    ),
+              errorMaxLines: 3,
             ),
+            onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _done(),
           ),
           OutlinedButton.icon(

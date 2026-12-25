@@ -41,24 +41,31 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       widget.draft.document,
       onSave: (document) =>
           drafts.put(widget.draft.copyWith(document: document)),
+      onSaveError: _saveFailed,
     );
     _lifecycle = AppLifecycleListener(onInactive: _flush);
-    _renderer.prepare(widget.draft.document).whenComplete(() {
-      if (!mounted) return;
-      setState(() => _ready = true);
-      // A logo opened from a template is kept even without edits.
-      if (widget.isNew && widget.draft.document.objects.isNotEmpty) {
-        drafts.put(widget.draft);
-      }
-    });
+    // A picture that cannot be decoded is left out; the logo stays editable.
+    _renderer
+        .prepare(widget.draft.document)
+        .catchError((Object _) {})
+        .whenComplete(() {
+          if (!mounted) return;
+          setState(() => _ready = true);
+          // A logo opened from a template is kept even without edits.
+          if (widget.isNew && widget.draft.document.objects.isNotEmpty) {
+            unawaited(
+              drafts.put(widget.draft).catchError((Object _) => _saveFailed()),
+            );
+          }
+        });
+  }
+
+  void _saveFailed() {
+    if (mounted) _say(context.tr('Could not save', '저장하지 못했습니다'));
   }
 
   void _flush() {
-    unawaited(
-      _c.flush().catchError((Object _) {
-        if (mounted) _say(context.tr('Could not save', '저장하지 못했습니다'));
-      }),
-    );
+    unawaited(_c.flush().catchError((Object _) => _saveFailed()));
   }
 
   @override

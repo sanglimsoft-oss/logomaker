@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logomaker_core/logomaker_core.dart';
 import 'package:path_provider/path_provider.dart';
@@ -91,7 +92,11 @@ class FileDraftStore implements DraftStore {
   Future<void> save(Draft draft) => _enqueue(() async {
     final path = '${(await _dir()).path}/${draft.id}.json';
     final temp = File('$path.tmp');
-    await temp.writeAsString(draft.encode(), flush: true);
+    // Embedded pictures make the text large; encode those off the UI thread.
+    final text = _hasImage(draft.document.objects)
+        ? await compute(_encode, draft)
+        : draft.encode();
+    await temp.writeAsString(text, flush: true);
     await temp.rename(path);
   });
 
@@ -102,6 +107,12 @@ class FileDraftStore implements DraftStore {
   });
 }
 
+String _encode(Draft draft) => draft.encode();
+
+bool _hasImage(Iterable<LogoObject> objects) => objects.any(
+  (o) => o is ImageObject || (o is GroupObject && _hasImage(o.children)),
+);
+
 final draftStoreProvider = Provider<DraftStore>((ref) => FileDraftStore());
 
 class DraftsController extends AsyncNotifier<List<Draft>> {
@@ -110,8 +121,20 @@ class DraftsController extends AsyncNotifier<List<Draft>> {
   @override
   Future<List<Draft>> build() => _store.load();
 
+  // A save from the editor can start before the list was ever loaded; the
+  // late load result must not replace the newer state.
+  Future<void> _loaded() async {
+    if (!state.isLoading) return;
+    try {
+      await future;
+    } catch (_) {
+      // The list is shown as failed; the save itself still counts.
+    }
+  }
+
   Future<void> put(Draft draft) async {
     await _store.save(draft);
+    await _loaded();
     state = AsyncData([
       draft,
       for (final d in state.value ?? const <Draft>[])
@@ -121,6 +144,7 @@ class DraftsController extends AsyncNotifier<List<Draft>> {
 
   Future<void> remove(String id) async {
     await _store.delete(id);
+    await _loaded();
     state = AsyncData([
       for (final d in state.value ?? const <Draft>[])
         if (d.id != id) d,

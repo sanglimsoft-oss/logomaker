@@ -150,6 +150,8 @@ Future<Uint8List> _writePdf(
           )
           ..setStrokeColor(color(outline.color))
           ..setLineWidth(outline.width)
+          // The same joins as the screen and the SVG.
+          ..setMiterLimit(4)
           ..drawShape(data)
           ..strokePath()
           ..restoreContext();

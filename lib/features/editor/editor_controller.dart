@@ -56,11 +56,17 @@ LogoObject restyle(LogoObject object, Style Function(Style) change) =>
 
 /// The editing session: history, selection, gesture preview and autosave.
 class EditorController extends ChangeNotifier {
-  EditorController(LogoDocument document, {required this.onSave})
-    : _history = LogoHistory(document);
+  EditorController(
+    LogoDocument document, {
+    required this.onSave,
+    this.onSaveError,
+  }) : _history = LogoHistory(document);
 
   final LogoHistory _history;
   final Future<void> Function(LogoDocument) onSave;
+
+  /// Called when an automatic save fails.
+  final VoidCallback? onSaveError;
   Set<String> selection = {};
   bool multiSelect = false;
   LogoDocument? _preview;
@@ -156,7 +162,10 @@ class EditorController extends ChangeNotifier {
   void _changed() {
     _dirty = true;
     _timer?.cancel();
-    _timer = Timer(const Duration(milliseconds: 600), flush);
+    _timer = Timer(
+      const Duration(milliseconds: 600),
+      () => unawaited(flush().catchError((Object _) => onSaveError?.call())),
+    );
   }
 
   /// Saves now if anything changed.

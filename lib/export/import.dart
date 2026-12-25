@@ -23,10 +23,10 @@ Matrix2x3 fitCenter(LogoDocument document, double width, double height) {
   );
 }
 
-/// The paths of an SVG file as one group; throws [FormatException].
+/// The shapes of an SVG file as one group; throws [FormatException].
 LogoObject importSvg(String svg, String id, LogoDocument document) {
   final children = <LogoObject>[];
-  for (final (i, path) in importSvgPaths(svg).indexed) {
+  for (final (i, path) in importSvgPaths(svg, shapes: true).indexed) {
     final points = <Point2>[];
     for (final command in path.commands) {
       mapCommand(command, (p) {
@@ -40,6 +40,8 @@ LogoObject importSvg(String svg, String id, LogoDocument document) {
       }
     }
     if (points.length < 2) continue;
+    final stroke = path.strokeWidth > 0 ? path.stroke : null;
+    if (path.fill == null && stroke == null) continue;
     final box = Bounds.around(points);
     children.add(
       PathObject(
@@ -52,12 +54,13 @@ LogoObject importSvg(String svg, String id, LogoDocument document) {
         height: math.max(box.height, 0.001),
         style: Style(
           fill: path.fill,
+          outline: stroke == null ? null : Outline(stroke, path.strokeWidth),
           transform: path.transform * Matrix2x3.translation(box.left, box.top),
         ),
       ),
     );
   }
-  if (children.isEmpty) throw const FormatException('no paths in this SVG');
+  if (children.isEmpty) throw const FormatException('no shapes in this SVG');
   final group = GroupObject(id: id, children: children);
   final bounds = boundsOf(group);
   final width = math.max(bounds.width, 0.001);

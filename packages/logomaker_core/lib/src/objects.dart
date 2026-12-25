@@ -222,20 +222,24 @@ final class ImageObject extends LeafObject {
     }
   }
 
+  // Restyling must not decode the whole picture again on every drag frame.
+  ImageObject._copy(
+    String id,
+    Style style,
+    this.mimeType,
+    this.data,
+    double width,
+    double height,
+  ) : super(id, style, width, height);
+
   /// Media type of the picture.
   final String mimeType;
 
   /// Base64 file content.
   final String data;
 
-  ImageObject _with(String id, Style style) => ImageObject(
-        id: id,
-        style: style,
-        mimeType: mimeType,
-        data: data,
-        width: width,
-        height: height,
-      );
+  ImageObject _with(String id, Style style) =>
+      ImageObject._copy(id, style, mimeType, data, width, height);
 
   @override
   LogoObject withStyle(Style style) => _with(id, style);
