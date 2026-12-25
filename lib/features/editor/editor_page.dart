@@ -212,11 +212,9 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         ),
       );
 
-  void _restyle(Style Function(Style) change) {
-    for (final object in _c.selected) {
-      _c.run(ReplaceObject(restyle(object, change)));
-    }
-  }
+  // One command, so a multi-selection is undone in one step.
+  void _restyle(Style Function(Style) change) =>
+      _c.run(ReplaceObjects([for (final o in _c.selected) restyle(o, change)]));
 
   Future<void> _fill() async {
     final first = _c.selected.firstOrNull;

@@ -15,6 +15,22 @@ class ReplaceObject extends LogoCommand {
   );
 }
 
+/// Replaces several top-level objects at once.
+class ReplaceObjects extends LogoCommand {
+  const ReplaceObjects(this.objects);
+
+  final List<LogoObject> objects;
+
+  @override
+  LogoDocument apply(LogoDocument document) {
+    if (objects.isEmpty) return document;
+    final byId = {for (final o in objects) o.id: o};
+    return document.copyWith(
+      objects: [for (final o in document.objects) byId[o.id] ?? o],
+    );
+  }
+}
+
 /// Changes the canvas itself.
 class SetCanvas extends LogoCommand {
   const SetCanvas({this.width, this.height, this.background});
