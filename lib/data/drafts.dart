@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,17 +69,7 @@ class FileDraftStore implements DraftStore {
   @override
   Future<List<Draft>> load() async {
     await _queue;
-    final drafts = <Draft>[];
-    await for (final file in (await _dir()).list()) {
-      if (file is! File || !file.path.endsWith('.json')) continue;
-      try {
-        drafts.add(Draft.decode(await file.readAsString()));
-      } catch (_) {
-        // A damaged file must not hide the other logos.
-      }
-    }
-    drafts.sort((a, b) => b.updated.compareTo(a.updated));
-    return drafts;
+    return _readDrafts((await _dir()).path);
   }
 
   // Writes run one after another so an older save cannot overwrite a newer one.
@@ -106,6 +97,22 @@ class FileDraftStore implements DraftStore {
     if (await file.exists()) await file.delete();
   });
 }
+
+// Embedded pictures make the files large; read them all off the UI thread.
+// Top level, so that the isolate captures nothing but the path.
+Future<List<Draft>> _readDrafts(String path) => Isolate.run(() {
+  final drafts = <Draft>[];
+  for (final file in Directory(path).listSync()) {
+    if (file is! File || !file.path.endsWith('.json')) continue;
+    try {
+      drafts.add(Draft.decode(file.readAsStringSync()));
+    } catch (_) {
+      // A damaged file must not hide the other logos.
+    }
+  }
+  drafts.sort((a, b) => b.updated.compareTo(a.updated));
+  return drafts;
+});
 
 String _encode(Draft draft) => draft.encode();
 
