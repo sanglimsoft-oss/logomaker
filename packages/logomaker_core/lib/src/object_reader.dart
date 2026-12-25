@@ -35,6 +35,9 @@ LogoObject readObject(Object? json, int depth) {
           width: size('width'),
           height: size('height'),
           fontSize: size('fontSize'),
+          letterSpacing: map['letterSpacing'] == null
+              ? 0
+              : asDouble(map['letterSpacing'], 'letterSpacing'),
           fontFamily: asString(map['fontFamily'], 'fontFamily'),
           curve: map['curve'] == null ? null : _readCurve(map['curve']),
         );

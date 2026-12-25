@@ -2,7 +2,24 @@
 
 Open-source app by SanglimSoft for iOS and Android. 한국어 이름: 로고 만들기
 
-**Status:** in development. The app screens are not finished yet.
+Make simple logos from text and shapes and take them away as transparent PNG, SVG or PDF. No account, no ads, no watermark, no network use; everything stays on the device.
+
+## Features
+
+- 120 built-in templates (20 trades, 6 layouts) with category filter and search, or a blank canvas
+- Text with 51 bundled fonts, size, letter spacing, color and curved layout
+- 350+ self-drawn shapes and icons with search
+- Import your own PNG, JPEG, WebP or SVG (paths and solid fills only)
+- Select, move, resize, rotate, align, distribute, reorder, group, undo and redo
+- Color suggestions, transparent or solid background, five canvas ratios
+- Automatic drafts and a "My logos" list
+- Export as PNG (up to 4096 px), SVG or PDF. Text is written as outlines, so the files need no fonts
+
+## Limits
+
+- Characters that neither the chosen font nor Nanum Gothic contains (many CJK ideographs, Arabic, emoji) are not drawn.
+- No kerning or complex script shaping.
+- Check yourself that a logo does not resemble an existing trademark.
 
 - `lib/` — the Flutter app
 - `packages/logomaker_core/` — the logic, in pure Dart

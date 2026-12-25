@@ -31,7 +31,13 @@ String _paint(String name, int? argb) {
 /// Renders [document] as a standalone SVG file.
 ///
 /// Images are embedded as data URIs, so the output references nothing outside.
-String exportSvg(LogoDocument document) {
+///
+/// With [textOutline], text is written as the returned path data (in the
+/// object's own coordinates) so that no font is needed to open the file.
+String exportSvg(
+  LogoDocument document, {
+  String Function(TextObject object)? textOutline,
+}) {
   final width = formatNumber(document.width);
   final height = formatNumber(document.height);
   final out = StringBuffer(
@@ -45,13 +51,17 @@ String exportSvg(LogoDocument document) {
     );
   }
   for (final object in document.objects) {
-    _write(out, object);
+    _write(out, object, textOutline);
   }
   out.write('</svg>');
   return out.toString();
 }
 
-void _write(StringBuffer out, LogoObject object) {
+void _write(
+  StringBuffer out,
+  LogoObject object,
+  String Function(TextObject object)? textOutline,
+) {
   final style = object.style;
   final matrix = style.transform.toJson().map(formatNumber).join(' ');
   out.write('<g transform="matrix($matrix)"');
@@ -72,11 +82,13 @@ void _write(StringBuffer out, LogoObject object) {
         'height="${formatNumber(object.height)}" preserveAspectRatio="none" '
         'href="data:${object.mimeType};base64,${object.data}"/>',
       );
+    case TextObject() when textOutline != null:
+      out.write('<path d="${escapeXml(textOutline(object))}"$paint/>');
     case TextObject():
       _writeText(out, object, paint);
     case GroupObject():
       for (final child in object.children) {
-        _write(out, child);
+        _write(out, child, textOutline);
       }
   }
   out.write('</g>');

@@ -71,8 +71,12 @@ final class TextObject extends LeafObject {
     required this.fontSize,
     this.fontFamily = 'sans-serif',
     this.curve,
+    this.letterSpacing = 0,
     Style? style,
   }) : super(id, style, width, height) {
+    if (!letterSpacing.isFinite) {
+      throw ArgumentError.value(letterSpacing, 'letterSpacing');
+    }
     if (!(fontSize > 0 && fontSize.isFinite)) {
       throw ArgumentError.value(fontSize, 'fontSize');
     }
@@ -93,6 +97,9 @@ final class TextObject extends LeafObject {
   /// Circular layout, or null for straight text.
   final Curve? curve;
 
+  /// Extra space between characters.
+  final double letterSpacing;
+
   /// Returns a copy with other content.
   TextObject copyWith({
     String? text,
@@ -101,6 +108,7 @@ final class TextObject extends LeafObject {
     double? fontSize,
     String? fontFamily,
     Curve? Function()? curve,
+    double? letterSpacing,
   }) =>
       TextObject(
         id: id,
@@ -111,6 +119,7 @@ final class TextObject extends LeafObject {
         fontSize: fontSize ?? this.fontSize,
         fontFamily: fontFamily ?? this.fontFamily,
         curve: curve == null ? this.curve : curve(),
+        letterSpacing: letterSpacing ?? this.letterSpacing,
       );
 
   TextObject _with(String id, Style style) => TextObject(
@@ -122,6 +131,7 @@ final class TextObject extends LeafObject {
         fontSize: fontSize,
         fontFamily: fontFamily,
         curve: curve,
+        letterSpacing: letterSpacing,
       );
 
   @override
@@ -139,6 +149,7 @@ final class TextObject extends LeafObject {
         'fontSize': fontSize,
         'fontFamily': fontFamily,
         if (curve != null) 'curve': curve!.toJson(),
+        if (letterSpacing != 0) 'letterSpacing': letterSpacing,
       };
 }
 
