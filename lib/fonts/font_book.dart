@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logomaker_core/logomaker_core.dart';
@@ -13,11 +14,15 @@ class FontBook {
   final Map<String, TtfFont> _fonts = {};
   final Map<String, Future<void>> _loading = {};
 
-  Future<void> load(String family) => _loading[family] ??= () async {
-    if (!fontFamilies.contains(family)) return;
-    final data = await _bundle.load('assets/fonts/$family.ttf');
-    _fonts[family] = TtfFont(data);
-  }();
+  Future<void> load(String family) {
+    // Completes at once for a loaded font, so repaints do not flicker.
+    if (_fonts.containsKey(family)) return SynchronousFuture(null);
+    return _loading[family] ??= () async {
+      if (!fontFamilies.contains(family)) return;
+      final data = await _bundle.load('assets/fonts/$family.ttf');
+      _fonts[family] = TtfFont(data);
+    }();
+  }
 
   Future<void> ensure(Iterable<String> families) =>
       Future.wait([load(fallbackFamily), ...families.map(load)]);
